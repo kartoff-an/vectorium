@@ -1,11 +1,17 @@
 import { useState } from "react";
 import { Activity, Grid2X2, Move, PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import VectorPlane from "@components/visualization/VectorPlane";
+import VectorPlane, { type VectorPlaneVector } from "@components/visualization/VectorPlane";
 
 const navigation = [
   { name: "Vectors", icon: Move },
   { name: "Matrices", icon: Grid2X2 },
   { name: "Transformations", icon: Activity },
+];
+
+const vectors: VectorPlaneVector[] = [
+  { id: "u", label: "u", x: 3, y: 2, color: "#f0a45f" },
+  { id: "v", label: "v", x: -2, y: 3, color: "#a78bfa" },
+  { id: "w", label: "w", x: 1, y: -3, color: "#62c5d8" },
 ];
 
 function App() {
@@ -69,7 +75,7 @@ function App() {
           </header>
 
           <div className="min-h-0 flex-1 overflow-hidden">
-            <VectorPlane vector={{ x: 3, y: 2 }} />
+            <VectorPlane vectors={vectors} />
           </div>
         </main>
       </div>

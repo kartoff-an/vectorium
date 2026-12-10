@@ -2,6 +2,13 @@ import * as THREE from "three";
 import { magnitude, type Vector2 } from "@engine/vector/vector2";
 import { renderLatex } from "../shared/latexRenderer";
 
+export type HoverableVector = {
+  id: string;
+  label: string;
+  vector: Vector2;
+  arrow: THREE.Group;
+};
+
 type VectorHover = {
   update: () => void;
   dispose: () => void;
@@ -13,8 +20,7 @@ export function createVectorHover(
   canvas: HTMLCanvasElement,
   container: HTMLElement,
   camera: THREE.OrthographicCamera,
-  vectorArrow: THREE.Group,
-  vector: Vector2,
+  vectors: readonly HoverableVector[],
 ): VectorHover {
   const highlight = document.createElementNS(SVG_NAMESPACE, "svg");
   highlight.setAttribute("aria-hidden", "true");
@@ -66,18 +72,22 @@ export function createVectorHover(
     pointerEvents: "none",
     zIndex: "3",
   });
-  renderLatex(`\\mathbf{v}=\\begin{bmatrix}${vector.x}\\\\${vector.y}\\end{bmatrix}`, tooltip);
-
   container.append(highlight, tooltip);
 
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   const originalCursor = canvas.style.cursor;
+  const vectorByObject = new Map<THREE.Object3D, HoverableVector>();
   let pointerPosition: { x: number; y: number } | null = null;
+  let hoveredVector: HoverableVector | null = null;
+
+  for (const vector of vectors) {
+    vector.arrow.traverse((object) => vectorByObject.set(object, vector));
+  }
 
   const projectPoint = (x: number, y: number) => new THREE.Vector3(x, y, 0.02).project(camera);
 
-  const updateHighlight = (width: number, height: number) => {
+  const updateHighlight = (width: number, height: number, vector: Vector2) => {
     const origin = projectPoint(0, 0);
     const tip = projectPoint(vector.x, vector.y);
     highlight.setAttribute("viewBox", `0 0 ${width} ${height}`);
@@ -121,6 +131,7 @@ export function createVectorHover(
   };
 
   const hide = () => {
+    hoveredVector = null;
     highlight.style.display = "none";
     tooltip.hidden = true;
     canvas.style.cursor = originalCursor;
@@ -148,15 +159,43 @@ export function createVectorHover(
       ((camera.top - camera.bottom) / (camera.zoom * bounds.height)) * 6;
     raycaster.setFromCamera(pointer, camera);
 
-    if (raycaster.intersectObject(vectorArrow, true).length === 0) {
+    const intersections = raycaster.intersectObjects(
+      vectors.map(({ arrow }) => arrow),
+      true,
+    );
+    let activeVector: HoverableVector | null = null;
+
+    for (const intersection of intersections) {
+      let object: THREE.Object3D | null = intersection.object;
+
+      while (object && !activeVector) {
+        activeVector = vectorByObject.get(object) ?? null;
+        object = object.parent;
+      }
+
+      if (activeVector) {
+        break;
+      }
+    }
+
+    if (!activeVector) {
       hide();
       return;
     }
 
-    highlight.style.display = "block";
-    updateHighlight(bounds.width, bounds.height);
+    if (hoveredVector !== activeVector) {
+      tooltip.replaceChildren();
+      renderLatex(
+        `\\mathbf{${activeVector.label}}=\\begin{bmatrix}${activeVector.vector.x}\\\\${activeVector.vector.y}\\end{bmatrix}`,
+        tooltip,
+      );
+      hoveredVector = activeVector;
+    }
 
-    const tip = projectPoint(vector.x, vector.y);
+    highlight.style.display = "block";
+    updateHighlight(bounds.width, bounds.height, activeVector.vector);
+
+    const tip = projectPoint(activeVector.vector.x, activeVector.vector.y);
     const tipX = (tip.x * 0.5 + 0.5) * bounds.width;
     const tipY = (-tip.y * 0.5 + 0.5) * bounds.height;
     tooltip.style.left = `${THREE.MathUtils.clamp(tipX, 56, bounds.width - 56)}px`;
