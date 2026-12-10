@@ -8,6 +8,7 @@ export type CoordinatePlane = {
 
 export const COORDINATE_PLANE_EXTENT = 50;
 const GRID_SPACING = 1;
+const DEFAULT_VIEW_TOLERANCE = 1e-6;
 
 export function createCoordinatePlane(aspectRatio: number): CoordinatePlane {
   const scene = new THREE.Scene();
@@ -138,4 +139,71 @@ export function constrainCameraToPlane(camera: THREE.OrthographicCamera): void {
   camera.position.x = THREE.MathUtils.clamp(camera.position.x, -maxCameraX, maxCameraX);
   camera.position.y = THREE.MathUtils.clamp(camera.position.y, -maxCameraY, maxCameraY);
   camera.updateMatrixWorld();
+}
+
+export function resetCoordinatePlane(camera: THREE.OrthographicCamera): void {
+  camera.position.set(0, 0, 10);
+  camera.zoom = 1;
+  camera.lookAt(0, 0, 0);
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+}
+
+export function animateCoordinatePlaneToDefault(
+  camera: THREE.OrthographicCamera,
+  render: () => void,
+  duration = 360,
+): () => void {
+  const startPosition = camera.position.clone();
+  const startZoom = camera.zoom;
+  const startTime = performance.now();
+  let animationFrame: number | null = null;
+  let cancelled = false;
+
+  const animate: FrameRequestCallback = (time) => {
+    if (cancelled) {
+      return;
+    }
+
+    const progress = Math.min((time - startTime) / duration, 1);
+    const easedProgress =
+      progress < 0.5 ? 4 * progress ** 3 : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+
+    camera.position.set(
+      THREE.MathUtils.lerp(startPosition.x, 0, easedProgress),
+      THREE.MathUtils.lerp(startPosition.y, 0, easedProgress),
+      THREE.MathUtils.lerp(startPosition.z, 10, easedProgress),
+    );
+    camera.zoom = THREE.MathUtils.lerp(startZoom, 1, easedProgress);
+    camera.updateProjectionMatrix();
+    constrainCameraToPlane(camera);
+    render();
+
+    if (progress < 1) {
+      animationFrame = requestAnimationFrame(animate);
+      return;
+    }
+
+    resetCoordinatePlane(camera);
+    render();
+    animationFrame = null;
+  };
+
+  animationFrame = requestAnimationFrame(animate);
+
+  return () => {
+    cancelled = true;
+
+    if (animationFrame !== null) {
+      cancelAnimationFrame(animationFrame);
+    }
+  };
+}
+
+export function isCoordinatePlaneAtDefaultView(camera: THREE.OrthographicCamera): boolean {
+  return (
+    Math.abs(camera.position.x) <= DEFAULT_VIEW_TOLERANCE &&
+    Math.abs(camera.position.y) <= DEFAULT_VIEW_TOLERANCE &&
+    Math.abs(camera.zoom - 1) <= DEFAULT_VIEW_TOLERANCE
+  );
 }

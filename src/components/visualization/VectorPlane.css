@@ -1,0 +1,33 @@
+.vector-plane__canvas {
+  display: block;
+}
+
+.auto-center-button {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.9) translateY(4px);
+  visibility: hidden;
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease,
+    visibility 0s linear 180ms,
+    background-color 120ms ease;
+}
+
+.auto-center-button[data-visible="true"] {
+  opacity: 1;
+  pointer-events: auto;
+  transform: scale(1) translateY(0);
+  visibility: visible;
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease,
+    visibility 0s,
+    background-color 120ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auto-center-button {
+    transition: none;
+  }
+}
