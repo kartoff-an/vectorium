@@ -10,6 +10,11 @@
 
     /* Bundler mode */
     "moduleResolution": "bundler",
+    "paths": {
+      "@components/*": ["./src/components/*"],
+      "@engine/*": ["./src/engine/*"],
+      "@visualization/*": ["./src/visualization/*"]
+    },
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Activity, Grid2X2, Move, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import VectorPlane from "@components/visualization/VectorPlane";
 
 const navigation = [
   { name: "Vectors", icon: Move },
@@ -55,7 +56,7 @@ function App() {
         </aside>
 
         {/* Main */}
-        <main className="min-w-0 flex-1">
+        <main className="flex min-h-screen min-w-0 flex-1 flex-col">
           {/* Header */}
           <header className="flex h-16 items-center gap-4 border-b border-line px-6">
             <button
@@ -66,6 +67,10 @@ function App() {
               {sidebarOpen ? <PanelLeftClose size={19} /> : <PanelLeftOpen size={19} />}
             </button>
           </header>
+
+          <div className="min-h-0 flex-1 overflow-hidden">
+            <VectorPlane vector={{ x: 3, y: 2 }} />
+          </div>
         </main>
       </div>
     </div>
