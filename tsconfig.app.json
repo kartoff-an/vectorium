@@ -13,6 +13,7 @@
     "paths": {
       "@components/*": ["./src/components/*"],
       "@engine/*": ["./src/engine/*"],
+      "@hooks/*": ["./src/hooks/*"],
       "@visualization/*": ["./src/visualization/*"]
     },
     "allowImportingTsExtensions": true,

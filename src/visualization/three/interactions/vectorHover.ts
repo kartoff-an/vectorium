@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { magnitude, type Vector2 } from "@engine/vector/vector2";
+import { getThemeColor } from "../../../theme/colors";
 import { renderLatex } from "../shared/latexRenderer";
 
 export type HoverableVector = {
@@ -9,7 +10,8 @@ export type HoverableVector = {
   arrow: THREE.Group;
 };
 
-type VectorHover = {
+export type VectorHover = {
+  setVectors: (vectors: readonly HoverableVector[]) => void;
   update: () => void;
   dispose: () => void;
 };
@@ -31,18 +33,18 @@ export function createVectorHover(
     height: "100%",
     display: "none",
     pointerEvents: "none",
-    zIndex: "2",
+    zIndex: "var(--z-index-vector-hover)",
   });
 
   const shaftHighlight = document.createElementNS(SVG_NAMESPACE, "line");
-  shaftHighlight.setAttribute("stroke", "#ffffff");
+  shaftHighlight.setAttribute("stroke", getThemeColor("highlight"));
   shaftHighlight.setAttribute("stroke-opacity", "0.35");
   shaftHighlight.setAttribute("stroke-width", "5");
   shaftHighlight.setAttribute("stroke-linecap", "round");
 
   const headHighlight = document.createElementNS(SVG_NAMESPACE, "path");
   headHighlight.setAttribute("fill", "none");
-  headHighlight.setAttribute("stroke", "#ffffff");
+  headHighlight.setAttribute("stroke", getThemeColor("highlight"));
   headHighlight.setAttribute("stroke-opacity", "0.35");
   headHighlight.setAttribute("stroke-width", "4");
   headHighlight.setAttribute("stroke-linecap", "round");
@@ -50,7 +52,7 @@ export function createVectorHover(
 
   const pointHighlight = document.createElementNS(SVG_NAMESPACE, "circle");
   pointHighlight.setAttribute("fill", "none");
-  pointHighlight.setAttribute("stroke", "#ffffff");
+  pointHighlight.setAttribute("stroke", getThemeColor("highlight"));
   pointHighlight.setAttribute("stroke-opacity", "0.35");
   pointHighlight.setAttribute("stroke-width", "4");
 
@@ -61,16 +63,16 @@ export function createVectorHover(
   tooltip.hidden = true;
   Object.assign(tooltip.style, {
     position: "absolute",
-    padding: "5px 8px",
-    border: "1px solid rgba(255, 255, 255, 0.28)",
-    borderRadius: "5px",
-    background: "rgba(16, 17, 22, 0.92)",
-    color: "#ffffff",
-    fontSize: "14px",
+    padding: "var(--spacing-tooltip-y) var(--spacing-tooltip-x)",
+    border: "1px solid var(--color-tooltip-border)",
+    borderRadius: "var(--radius-tooltip)",
+    background: "var(--color-tooltip-background)",
+    color: "var(--color-paper)",
+    fontSize: "var(--text-tooltip)",
     whiteSpace: "nowrap",
     transform: "translate(-50%, -100%)",
     pointerEvents: "none",
-    zIndex: "3",
+    zIndex: "var(--z-index-vector-tooltip)",
   });
   container.append(highlight, tooltip);
 
@@ -78,12 +80,24 @@ export function createVectorHover(
   const pointer = new THREE.Vector2();
   const originalCursor = canvas.style.cursor;
   const vectorByObject = new Map<THREE.Object3D, HoverableVector>();
+  let activeVectors = [...vectors];
   let pointerPosition: { x: number; y: number } | null = null;
   let hoveredVector: HoverableVector | null = null;
 
-  for (const vector of vectors) {
-    vector.arrow.traverse((object) => vectorByObject.set(object, vector));
-  }
+  const setVectors = (nextVectors: readonly HoverableVector[]) => {
+    activeVectors = [...nextVectors];
+    vectorByObject.clear();
+
+    for (const vector of activeVectors) {
+      vector.arrow.traverse((object) => vectorByObject.set(object, vector));
+    }
+
+    if (hoveredVector && !activeVectors.some(({ id }) => id === hoveredVector?.id)) {
+      hide();
+    } else {
+      hoveredVector = null;
+    }
+  };
 
   const projectPoint = (x: number, y: number) => new THREE.Vector3(x, y, 0.02).project(camera);
 
@@ -160,7 +174,7 @@ export function createVectorHover(
     raycaster.setFromCamera(pointer, camera);
 
     const intersections = raycaster.intersectObjects(
-      vectors.map(({ arrow }) => arrow),
+      activeVectors.map(({ arrow }) => arrow),
       true,
     );
     let activeVector: HoverableVector | null = null;
@@ -186,7 +200,7 @@ export function createVectorHover(
     if (hoveredVector !== activeVector) {
       tooltip.replaceChildren();
       renderLatex(
-        `\\mathbf{${activeVector.label}}=\\begin{bmatrix}${activeVector.vector.x}\\\\${activeVector.vector.y}\\end{bmatrix}`,
+        `\\boldsymbol{${activeVector.label}}=\\begin{bmatrix}${activeVector.vector.x}\\\\${activeVector.vector.y}\\end{bmatrix}`,
         tooltip,
       );
       hoveredVector = activeVector;
@@ -224,6 +238,7 @@ export function createVectorHover(
   canvas.addEventListener("pointerleave", handlePointerLeave);
 
   return {
+    setVectors,
     update,
     dispose: () => {
       canvas.removeEventListener("pointermove", handlePointerMove);

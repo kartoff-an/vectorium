@@ -46,7 +46,7 @@ export function createCoordinateLabels(
     inset: "0",
     overflow: "hidden",
     pointerEvents: "none",
-    zIndex: "1",
+    zIndex: "var(--z-index-coordinate-labels)",
   });
   container.appendChild(overlay);
 
@@ -96,10 +96,10 @@ export function createCoordinateLabels(
         element = document.createElement("span");
         Object.assign(element.style, {
           position: "absolute",
-          borderRadius: "2px",
-          background: "rgba(16, 17, 22, 0.8)",
-          color: "#c4c4ce",
-          fontSize: "11px",
+          borderRadius: "var(--radius-coordinate-label)",
+          background: "var(--color-coordinate-label-background)",
+          color: "var(--color-coordinate-label)",
+          fontSize: "var(--text-coordinate-label)",
           lineHeight: "normal",
           whiteSpace: "nowrap",
           transform: "translate(-50%, -50%)",

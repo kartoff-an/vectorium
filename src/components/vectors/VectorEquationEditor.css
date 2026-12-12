@@ -1,0 +1,9 @@
+.vector-equation-editor {
+  --hue: var(--theme-accent-hue);
+  --selection-background-color: color-mix(in srgb, var(--color-vector-orange) 24%, transparent);
+  --contains-highlight-background-color: transparent;
+}
+
+.vector-equation-editor::part(virtual-keyboard-toggle) {
+  display: none;
+}

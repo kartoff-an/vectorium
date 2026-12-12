@@ -13,6 +13,7 @@ export default defineConfig({
     alias: {
       "@components": fileURLToPath(new URL("./src/components", import.meta.url)),
       "@engine": fileURLToPath(new URL("./src/engine", import.meta.url)),
+      "@hooks": fileURLToPath(new URL("./src/hooks", import.meta.url)),
       "@visualization": fileURLToPath(new URL("./src/visualization", import.meta.url)),
     },
   },

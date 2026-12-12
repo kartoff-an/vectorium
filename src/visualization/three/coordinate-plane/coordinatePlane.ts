@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { getThemeColor } from "../../../theme/colors";
 
 export type CoordinatePlane = {
   scene: THREE.Scene;
@@ -12,7 +13,7 @@ const DEFAULT_VIEW_TOLERANCE = 1e-6;
 
 export function createCoordinatePlane(aspectRatio: number): CoordinatePlane {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color("#101116");
+  scene.background = new THREE.Color(getThemeColor("ink"));
 
   const visibleHeight = 12;
   const visibleWidth = visibleHeight * aspectRatio;
@@ -64,7 +65,7 @@ export function createCoordinatePlane(aspectRatio: number): CoordinatePlane {
   gridGeometry.setAttribute("position", new THREE.Float32BufferAttribute(gridPositions, 3));
 
   const gridMaterial = new THREE.LineBasicMaterial({
-    color: "#30323d",
+    color: getThemeColor("line"),
     transparent: true,
     opacity: 0.65,
   });
@@ -94,7 +95,7 @@ export function createCoordinatePlane(aspectRatio: number): CoordinatePlane {
   axisGeometry.setAttribute("position", new THREE.Float32BufferAttribute(axisPositions, 3));
 
   const axisMaterial = new THREE.LineBasicMaterial({
-    color: "#9999a5",
+    color: getThemeColor("muted"),
     transparent: true,
     opacity: 0.9,
   });

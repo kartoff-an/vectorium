@@ -1,23 +1,63 @@
 @import "tailwindcss";
 
-@theme {
+@theme static {
   --color-ink: #101116;
   --color-surface: #191b23;
   --color-surface-raised: #20222c;
   --color-paper: #f4f0e9;
   --color-muted: #9999a5;
   --color-line: #30323d;
+  --color-feedback-error: #ff9a91;
+  --color-highlight: #ffffff;
+  --color-tooltip-background: rgb(16 17 22 / 92%);
+  --color-tooltip-border: rgb(255 255 255 / 28%);
+  --color-coordinate-label-background: rgb(16 17 22 / 80%);
+  --color-coordinate-label: #c4c4ce;
+  --color-panel-row: rgb(255 255 255 / 3%);
+  --color-panel-row-hover: rgb(255 255 255 / 5%);
 
   --color-vector-orange: #f0a45d;
   --color-vector-violet: #a78bfa;
   --color-vector-cyan: #62c5d8;
   --color-vector-yellow: #e9d36b;
+  --color-vector-pink: #f472b6;
+  --color-vector-lime: #a3e635;
+  --color-vector-rose: #fb7185;
+  --color-vector-sky: #38bdf8;
 
   --font-sans: "Inter", system-ui, sans-serif;
   --font-math: "Georgia", serif;
+
+  --spacing-vector-panel: 24.375rem;
+  --spacing-panel-inset: 1rem;
+  --spacing-panel-inset-compact: 0.625rem;
+  --spacing-panel-width-inset: 2rem;
+  --spacing-panel-width-inset-compact: 1.25rem;
+  --spacing-panel-content: 0.625rem;
+  --spacing-panel-header-y: 0.875rem;
+  --spacing-panel-row: 3rem;
+  --spacing-control: 2rem;
+  --spacing-color-swatch: 1.125rem;
+  --spacing-mathfield: 2.375rem;
+  --spacing-tooltip-x: 0.5rem;
+  --spacing-tooltip-y: 0.3125rem;
+
+  --breakpoint-compact: 30rem;
+  --radius-panel: 0.25rem;
+  --radius-tooltip: 0.3125rem;
+  --radius-coordinate-label: 0.125rem;
+  --shadow-panel: 0 16px 48px rgb(0 0 0 / 35%);
+  --text-coordinate-label: 0.6875rem;
+  --text-tooltip: 0.875rem;
+  --z-index-coordinate-labels: 1;
+  --z-index-vector-hover: 2;
+  --z-index-vector-tooltip: 3;
+  --z-index-vector-panel: 10;
 }
 
 :root {
+  --theme-accent-hue: 32;
+
   font-family: var(--font-sans);
   color: var(--color-paper);
   background: var(--color-ink);

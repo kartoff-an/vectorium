@@ -14,8 +14,10 @@ import { attachPlaneZoom } from "@visualization/three/interactions/planeZoom";
 import {
   createVectorHover,
   type HoverableVector,
+  type VectorHover,
 } from "@visualization/three/interactions/vectorHover";
 import { createVectorArrow } from "@visualization/three/vector/vectorRenderer";
+import { getThemeColor } from "../../theme/colors";
 import "./VectorPlane.css";
 
 export type VectorPlaneVector = Vector2 & {
@@ -28,14 +30,23 @@ type VectorPlaneProps = {
   vectors: readonly VectorPlaneVector[];
 };
 
-const VECTOR_COLORS: THREE.ColorRepresentation[] = ["#f0a45f", "#a78bfa", "#62c5d8", "#e9d36b"];
-
 export default function VectorPlane({ vectors }: VectorPlaneProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const autoCenterButtonRef = useRef<HTMLButtonElement>(null);
   const cameraRef = useRef<THREE.OrthographicCamera | null>(null);
   const renderRef = useRef<(() => void) | null>(null);
   const cancelCenteringRef = useRef<(() => void) | null>(null);
+  const sceneRef = useRef<THREE.Scene | null>(null);
+  const vectorObjectsRef = useRef(
+    new Map<
+      string,
+      {
+        vector: HoverableVector;
+        color: THREE.ColorRepresentation;
+      }
+    >(),
+  );
+  const vectorHoverRef = useRef<VectorHover | null>(null);
 
   const handleAutoCenter = () => {
     const camera = cameraRef.current;
@@ -51,6 +62,7 @@ export default function VectorPlane({ vectors }: VectorPlaneProps) {
 
   useEffect(() => {
     const container = containerRef.current;
+    const vectorObjects = vectorObjectsRef.current;
 
     if (!container) {
       return;
@@ -68,24 +80,10 @@ export default function VectorPlane({ vectors }: VectorPlaneProps) {
 
     const { scene, camera } = createCoordinatePlane(width / height);
     cameraRef.current = camera;
-    const vectorArrows: HoverableVector[] = vectors.map((vector, index) => {
-      const arrow = createVectorArrow(
-        vector,
-        vector.color ?? VECTOR_COLORS[index % VECTOR_COLORS.length],
-      );
-      arrow.position.z = 0.01;
-      scene.add(arrow);
-
-      return {
-        id: vector.id,
-        label: vector.label,
-        vector,
-        arrow,
-      };
-    });
+    sceneRef.current = scene;
     const coordinateLabels = createCoordinateLabels(container, camera);
-
-    const vectorHover = createVectorHover(renderer.domElement, container, camera, vectorArrows);
+    const vectorHover = createVectorHover(renderer.domElement, container, camera, []);
+    vectorHoverRef.current = vectorHover;
 
     const render = () => {
       renderer.render(scene, camera);
@@ -147,25 +145,18 @@ export default function VectorPlane({ vectors }: VectorPlaneProps) {
       detachPlanePan();
       detachPlaneZoom();
       vectorHover.dispose();
+      vectorHoverRef.current = null;
       coordinateLabels.dispose();
       cameraRef.current = null;
       renderRef.current = null;
+      sceneRef.current = null;
 
       renderer.dispose();
-      for (const { arrow } of vectorArrows) {
-        scene.remove(arrow);
-        arrow.traverse((object) => {
-          if (object instanceof THREE.Line || object instanceof THREE.Mesh) {
-            object.geometry.dispose();
-
-            if (Array.isArray(object.material)) {
-              object.material.forEach((material) => material.dispose());
-            } else {
-              object.material.dispose();
-            }
-          }
-        });
+      for (const { vector } of vectorObjects.values()) {
+        scene.remove(vector.arrow);
+        disposeVectorArrow(vector.arrow);
       }
+      vectorObjects.clear();
 
       scene.traverse((object) => {
         if (object instanceof THREE.LineSegments) {
@@ -183,6 +174,62 @@ export default function VectorPlane({ vectors }: VectorPlaneProps) {
         container.removeChild(renderer.domElement);
       }
     };
+  }, []);
+
+  useEffect(() => {
+    const scene = sceneRef.current;
+
+    if (!scene) {
+      return;
+    }
+
+    const nextIds = new Set(vectors.map((vector) => vector.id));
+    const hoverableVectors: HoverableVector[] = [];
+
+    vectors.forEach((vector) => {
+      const color = vector.color ?? getThemeColor("vector-orange");
+      const existing = vectorObjectsRef.current.get(vector.id);
+      let hoverable: HoverableVector;
+
+      if (
+        existing &&
+        existing.vector.vector.x === vector.x &&
+        existing.vector.vector.y === vector.y &&
+        existing.color === color
+      ) {
+        hoverable = existing.vector;
+        hoverable.label = vector.label;
+        hoverable.vector = vector;
+      } else {
+        if (existing) {
+          scene.remove(existing.vector.arrow);
+          disposeVectorArrow(existing.vector.arrow);
+        }
+
+        const arrow = createVectorArrow(vector, color);
+        scene.add(arrow);
+        hoverable = {
+          id: vector.id,
+          label: vector.label,
+          vector,
+          arrow,
+        };
+        vectorObjectsRef.current.set(vector.id, { vector: hoverable, color });
+      }
+
+      hoverableVectors.push(hoverable);
+    });
+
+    for (const [id, { vector }] of vectorObjectsRef.current) {
+      if (!nextIds.has(id)) {
+        scene.remove(vector.arrow);
+        disposeVectorArrow(vector.arrow);
+        vectorObjectsRef.current.delete(id);
+      }
+    }
+
+    vectorHoverRef.current?.setVectors(hoverableVectors);
+    renderRef.current?.();
   }, [vectors]);
 
   return (
@@ -202,4 +249,18 @@ export default function VectorPlane({ vectors }: VectorPlaneProps) {
       </button>
     </div>
   );
+}
+
+function disposeVectorArrow(arrow: THREE.Group): void {
+  arrow.traverse((object) => {
+    if (object instanceof THREE.Line || object instanceof THREE.Mesh) {
+      object.geometry.dispose();
+
+      if (Array.isArray(object.material)) {
+        object.material.forEach((material) => material.dispose());
+      } else {
+        object.material.dispose();
+      }
+    }
+  });
 }
